@@ -1,0 +1,34 @@
+#!/bin/sh
+set -eu
+
+nvim_bin="$HOME/.local/bin/nvim"
+if [ ! -x "$nvim_bin" ]; then
+  nvim_bin="$(command -v nvim || true)"
+fi
+
+if [ -z "$nvim_bin" ] || [ ! -x "$nvim_bin" ]; then
+  printf 'warning: nvim not found; skipping plugin install. Open Neovim after installing it to retry.\n' >&2
+  exit 0
+fi
+
+printf 'Installing Neovim plugins...\n'
+# vim.pack.add() in init.lua installs missing plugins during startup, including
+# the revisions recorded in nvim-pack-lock.json.
+if "$nvim_bin" --headless -c 'qa!'; then
+  printf 'Neovim plugins installed.\n'
+else
+  status=$?
+  printf 'warning: Neovim plugin install failed (%s). Open Neovim to retry.\n' "$status" >&2
+fi
+
+# Parser builds are asynchronous by default; bootstrap waits so a fresh
+# machine actually has parsers before the first interactive Neovim session.
+printf 'Installing Tree-sitter parsers...\n'
+if "$nvim_bin" --headless \
+  -c 'lua require("config.treesitter-parsers").install(300000)' \
+  -c 'qa!'; then
+  printf 'Tree-sitter parser install finished.\n'
+else
+  status=$?
+  printf 'warning: Tree-sitter parser install failed (%s). Run :TSUpdate inside Neovim to retry.\n' "$status" >&2
+fi

@@ -1,0 +1,24 @@
+# Managed by chezmoi. Do not edit ~/.Brewfile directly.
+# Edit `home/package-lists.toml` in the repo, then run `chezmoi apply`.
+{{- $packages := fromToml (include "package-lists.toml") -}}
+
+# Installed on every macOS profile.
+{{ range $tool := $packages.platform.macos.base }}{{ with get $packages.brew $tool }}brew "{{ . }}"
+{{ end }}{{ end }}
+# Shared tools installed on every macOS profile.
+{{ range $group := $packages.profiles.shared }}{{ range $tool := $group }}{{ with get $packages.brew $tool }}brew "{{ . }}"
+{{ end }}{{ end }}{{ end }}
+# Shared desktop applications.
+{{ range $packages.casks.shared }}cask "{{ . }}"
+{{ end }}
+{{ if eq .profile "personal" }}
+# Personal-only Homebrew taps.
+{{ range $packages.taps.personal }}tap "{{ . }}"
+{{ end }}
+# Personal-only command-line tools.
+{{ range $group := $packages.profiles.personal }}{{ range $tool := $group }}{{ with get $packages.brew $tool }}brew "{{ . }}"
+{{ end }}{{ end }}{{ end }}
+# Personal-only desktop applications.
+{{ range $packages.casks.personal }}cask "{{ . }}"
+{{ end }}
+{{ end }}

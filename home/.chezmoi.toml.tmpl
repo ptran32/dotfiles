@@ -1,0 +1,25 @@
+{{- $rawProfile := promptStringOnce . "profile" "Profile (personal/work, default personal)" "personal" | lower | trim -}}
+{{- $profile := $rawProfile -}}
+{{- if eq $profile "p" -}}
+{{- $profile = "personal" -}}
+{{- else if eq $profile "w" -}}
+{{- $profile = "work" -}}
+{{- end -}}
+{{- if not (has $profile (list "personal" "work")) -}}
+{{- fail "profile must be personal or work" -}}
+{{- end -}}
+{{- $name := promptStringOnce . "name" "Git author name" -}}
+{{- $email := promptStringOnce . "email" "Git author email" -}}
+sourceDir = {{ .chezmoi.sourceDir | quote }}
+
+# Prompted values are stored machine-locally in ~/.config/chezmoi/chezmoi.toml.
+[data]
+    profile = {{ $profile | quote }}
+    name = {{ $name | quote }}
+    email = {{ $email | quote }}
+
+[diff]
+    exclude = ["scripts"]
+
+[status]
+    exclude = ["scripts"]

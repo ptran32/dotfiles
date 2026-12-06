@@ -1,0 +1,233 @@
+{{- if eq .chezmoi.os "darwin" -}}
+{{- $packages := fromToml (include "package-lists.toml") -}}
+#!/bin/sh
+set -eu
+
+if ! command -v brew >/dev/null 2>&1; then
+  printf 'error: Homebrew is required on macOS (https://brew.sh/)\n' >&2
+  exit 1
+fi
+
+printf 'Installing Homebrew packages (%s profile)...\n' "{{ .profile }}"
+brew bundle install --file "$HOME/.Brewfile"
+
+{{ if eq .profile "personal" }}
+# Google Antigravity CLI is distributed through its official installer.
+if ! command -v agy >/dev/null 2>&1; then
+  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path
+fi
+{{ end }}
+{{- else if eq .chezmoi.os "linux" -}}
+{{- $packages := fromToml (include "package-lists.toml") -}}
+#!/bin/sh
+set -eu
+
+# Avoid interactive debconf prompts (notably tzdata) in containers/CI.
+export DEBIAN_FRONTEND=noninteractive
+if [ -z "${TZ:-}" ]; then
+  TZ=Etc/UTC
+  export TZ
+fi
+
+printf 'Installing Linux packages (%s profile)...\n' "{{ .profile }}"
+
+root() {
+  if [ "$(id -u)" -eq 0 ]; then
+    "$@"
+  elif command -v sudo >/dev/null 2>&1; then
+    sudo "$@"
+  else
+    printf 'error: root access or sudo is required to install packages\n' >&2
+    exit 1
+  fi
+}
+
+detect_manager() {
+  if command -v apt-get >/dev/null 2>&1; then
+    printf 'apt\n'
+  elif command -v dnf >/dev/null 2>&1; then
+    printf 'dnf\n'
+  elif command -v pacman >/dev/null 2>&1; then
+    printf 'pacman\n'
+  elif command -v apk >/dev/null 2>&1; then
+    printf 'apk\n'
+  elif command -v zypper >/dev/null 2>&1; then
+    printf 'zypper\n'
+  else
+    return 1
+  fi
+}
+
+manager="$(detect_manager)" || {
+  printf 'error: no supported package manager found (apt, dnf, pacman, apk, zypper)\n' >&2
+  exit 1
+}
+
+install_packages() {
+  case "$manager" in
+    apt) root apt-get install -y --no-install-recommends "$@" ;;
+    dnf) root dnf install -y "$@" ;;
+    pacman) root pacman -S --noconfirm --needed "$@" ;;
+    apk) root apk add --no-cache "$@" ;;
+    zypper) root zypper install -y "$@" ;;
+  esac
+}
+
+package_available() {
+  case "$manager" in
+    apt)
+      # `apt-cache show` also matches packages with no installation candidate
+      # (for example ruff on some Ubuntu releases). Only accept a real version.
+      candidate="$(apt-cache policy "$1" 2>/dev/null | sed -n 's/^  Candidate: //p' | head -n 1)"
+      [ -n "$candidate" ] && [ "$candidate" != "(none)" ]
+      ;;
+    dnf) dnf --quiet list --available "$1" >/dev/null 2>&1 ;;
+    pacman) pacman -Si "$1" >/dev/null 2>&1 ;;
+    apk) apk search -x "$1" >/dev/null 2>&1 ;;
+    zypper) zypper --non-interactive se -x "$1" >/dev/null 2>&1 ;;
+  esac
+}
+
+install_tool_list() {
+  install_list=
+  unavailable=
+  while IFS='|' read -r check_command alternatives; do
+    command -v "$check_command" >/dev/null 2>&1 && continue
+    found=0
+    for package in $alternatives; do
+      if package_available "$package"; then
+        install_list="${install_list} ${package}"
+        found=1
+        break
+      fi
+    done
+    if [ "$found" -eq 0 ]; then
+      unavailable="${unavailable} ${check_command}"
+    fi
+  done
+  if [ -n "$install_list" ]; then
+    # shellcheck disable=SC2086
+    install_packages $install_list
+  fi
+  if [ -n "$unavailable" ]; then
+    printf 'warning: not available via %s:%s\n' "$manager" "$unavailable" >&2
+  fi
+}
+
+install_npm_tool_list() {
+  # Do not install npm here. IT-managed work machines should keep their own
+  # Node/npm; npm fallbacks are used only when npm is already available.
+  command -v npm >/dev/null 2>&1 || return 0
+  unavailable=
+  while IFS='|' read -r check_command npm_package; do
+    [ -n "$npm_package" ] || continue
+    command -v "$check_command" >/dev/null 2>&1 && continue
+    if ! npm install --global --prefix "$HOME/.local" "$npm_package" >/dev/null 2>&1; then
+      unavailable="${unavailable} ${check_command}"
+    fi
+  done
+  if [ -n "$unavailable" ]; then
+    printf 'warning: npm install failed for:%s\n' "$unavailable" >&2
+  fi
+}
+
+if [ "$manager" = apt ]; then
+  root apt-get update
+fi
+
+# Install only missing baseline tools. On an IT-managed machine these are
+# usually already present, so chezmoi does not touch system packages.
+install_tool_list <<'EOF'
+{{ range $tool := $packages.platform.linux.base }}{{ with get $packages.linux $tool }}{{ $tool }}|{{ . | join " " }}
+{{ end }}{{ end }}EOF
+
+# This config uses Neovim 0.12+ APIs (vim.pack). Some distros ship older
+# releases, so overlay a current Neovim from GitHub into ~/.local/bin when
+# needed.
+ensure_recent_neovim() {
+  nvim_path="$(command -v nvim || true)"
+  [ -n "$nvim_path" ] || return 0
+
+  nvim_version="$("$nvim_path" --version 2>/dev/null | sed -n '1s/^NVIM v\([0-9][0-9]*\)\.\([0-9][0-9]*\).*/\1 \2/p')"
+  set -- $nvim_version
+  nvim_major="${1:-0}"
+  nvim_minor="${2:-0}"
+  if [ "$nvim_major" -gt 0 ] || { [ "$nvim_major" -eq 0 ] && [ "$nvim_minor" -ge 12 ]; }; then
+    return 0
+  fi
+
+  if ! command -v curl >/dev/null 2>&1 || ! command -v tar >/dev/null 2>&1; then
+    printf 'warning: Neovim %s.%s is too old; install Neovim 0.12+ manually.\n' "$nvim_major" "$nvim_minor" >&2
+    return 0
+  fi
+
+  case "$(uname -m)" in
+    x86_64|amd64) nvim_arch=x86_64 ;;
+    aarch64|arm64) nvim_arch=arm64 ;;
+    *)
+      printf 'warning: unsupported Neovim architecture: %s\n' "$(uname -m)" >&2
+      return 0
+      ;;
+  esac
+
+  printf 'Neovim %s.%s is too old; installing latest Neovim for Linux (%s)...\n' \
+    "$nvim_major" "$nvim_minor" "$nvim_arch"
+
+  nvim_tmp="$(mktemp -d)"
+  nvim_url="https://github.com/neovim/neovim/releases/latest/download/nvim-linux-${nvim_arch}.tar.gz"
+  if ! curl -fsSL "$nvim_url" -o "$nvim_tmp/nvim.tar.gz"; then
+    printf 'warning: could not download Neovim from GitHub; install Neovim 0.12+ manually.\n' >&2
+    rm -rf "$nvim_tmp"
+    return 0
+  fi
+  if ! tar -xzf "$nvim_tmp/nvim.tar.gz" -C "$nvim_tmp"; then
+    printf 'warning: could not extract Neovim; install Neovim 0.12+ manually.\n' >&2
+    rm -rf "$nvim_tmp"
+    return 0
+  fi
+
+  nvim_install_dir="$HOME/.local/lib/neovim"
+  nvim_bin_dir="$HOME/.local/bin"
+  mkdir -p "$HOME/.local/lib" "$nvim_bin_dir"
+  rm -rf "$nvim_install_dir"
+  mv "$nvim_tmp/nvim-linux-${nvim_arch}" "$nvim_install_dir"
+  ln -sf "$nvim_install_dir/bin/nvim" "$nvim_bin_dir/nvim"
+  rm -rf "$nvim_tmp"
+}
+ensure_recent_neovim
+
+# Shared tools, installed by category from package-lists.toml.
+install_tool_list <<'EOF'
+{{ range $group := $packages.profiles.shared }}{{ range $tool := $group }}{{ with get $packages.linux $tool }}{{ $tool }}|{{ . | join " " }}
+{{ end }}{{ end }}{{ end }}EOF
+
+# Rex provides a Linux server and CLI; its desktop client is not available on Linux yet.
+if ! command -v rex >/dev/null 2>&1; then
+  printf 'Installing Rex server from the official package repository...\n'
+  curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+fi
+
+{{ if eq .profile "personal" }}
+# Personal-only Linux tools. Install these before npm fallbacks so personal
+# machines can provide npm on a fresh install.
+install_tool_list <<'EOF'
+{{ range $group := $packages.profiles.personal }}{{ range $tool := $group }}{{ with get $packages.linux $tool }}{{ $tool }}|{{ . | join " " }}
+{{ end }}{{ end }}{{ end }}EOF
+{{ end }}
+
+# npm fallbacks use an existing npm only; work never installs npm itself.
+install_npm_tool_list <<'EOF'
+{{ range $group := $packages.profiles.shared }}{{ range $tool := $group }}{{ with get $packages.npm $tool }}{{ $tool }}|{{ . }}
+{{ end }}{{ end }}{{ end }}EOF
+
+# Install personal coding CLIs without relying on a system-wide package or Node.js.
+# These official installers place binaries in ~/.local/bin.
+{{ if eq .profile "personal" }}
+if ! command -v opencode >/dev/null 2>&1; then
+  curl -fsSL https://opencode.ai/v2/install | bash
+fi
+if ! command -v agy >/dev/null 2>&1; then
+  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path
+fi
+{{ end }}
+{{- end -}}

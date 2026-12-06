@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+readonly repo_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
+readonly bin_dir="${CHEZMOI_BIN_DIR:-$HOME/.local/bin}"
+
+fail() {
+  printf 'error: %s\n' "$*" >&2
+  exit 1
+}
+
+if [[ "${1:-}" == "--help" ]]; then
+  printf 'Usage: %s\n' "${0##*/}"
+  printf 'Installs chezmoi if needed, then applies the dotfiles for the selected profile.\n'
+  printf 'On macOS, install Homebrew first. On Linux, the native package manager\n'
+  printf 'installs the essentials (git, zsh, Neovim).\n'
+  exit 0
+fi
+
+[[ $# -eq 0 ]] || fail "unknown argument: $1"
+
+if command -v chezmoi >/dev/null 2>&1; then
+  :
+elif [[ -x "$bin_dir/chezmoi" ]]; then
+  export PATH="$bin_dir:$PATH"
+else
+  if ! command -v curl >/dev/null 2>&1; then
+    fail 'curl is required to install chezmoi; install curl with your Linux package manager (for example: sudo apt install curl, sudo dnf install curl, or sudo pacman -S curl), then rerun ./install'
+  fi
+  printf 'Installing chezmoi into %s...\n' "$bin_dir"
+  mkdir -p "$bin_dir"
+  sh -c "$(curl -fsSL https://get.chezmoi.io)" -- -b "$bin_dir" || fail 'could not install chezmoi; see https://www.chezmoi.io/install/'
+  export PATH="$bin_dir:$PATH"
+fi
+
+printf 'Applying dotfiles from %s\n' "$repo_dir"
+printf 'First run: choose a profile and enter the git identity for this machine.\n'
+exec chezmoi --source "$repo_dir" init --apply

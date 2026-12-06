@@ -1,0 +1,4 @@
+{{ if ne .chezmoi.os "darwin" }}
+# Homebrew is macOS-only. Linux packages are handled by the bootstrap script.
+.Brewfile
+{{ end }}

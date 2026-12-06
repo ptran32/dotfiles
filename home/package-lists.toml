@@ -1,0 +1,200 @@
+# Package definitions for macOS and Linux. Edit this file, then run
+# `chezmoi apply`.
+#
+# Profile lists below use command names (the names checked on Linux). The
+# tables at the end map those names to Homebrew, Linux, and npm packages.
+
+# Platform-specific tools needed before shared tools are installed.
+[platform.macos]
+base = ["chezmoi", "git", "nvim", "zsh"]
+
+[platform.linux]
+base = ["git", "zsh", "nvim", "curl", "unzip"]
+
+[taps]
+personal = ["FelixKratz/formulae"]
+
+[casks]
+shared = ["rex-app"]
+personal = ["orbstack", "raycast", "nikitabobko/tap/aerospace"]
+
+# Tools shared by both profiles, grouped by purpose.
+[profiles.shared]
+shell = ["starship"]
+editors = ["hunk", "yazi"]
+language_servers = [
+  "bash-language-server",
+  "docker-langserver",
+  "lua-language-server",
+  "prettier",
+  "pyright",
+  "ruff",
+  "shfmt",
+  "stylua",
+  "terraform-ls",
+  "typescript-language-server",
+  "vscode-json-language-server",
+  "yaml-language-server",
+]
+development = ["git-delta", "lig", "pyenv", "tree-sitter", "uv"]
+kubernetes = ["helm", "helm-ls", "k9s", "kubectl", "tfenv"]
+node = ["node", "npm"]
+system = ["tree"]
+utilities = [
+  "bat",
+  "btop",
+  "cc", # Required to compile Tree-sitter parsers.
+  "fd",
+  "file",
+  "fzf",
+  "glow",
+  "httpie",
+  "jq",
+  "kubectx",
+  "lsd",
+  "pygmentize",
+  "ripgrep",
+  "tig",
+  "wget",
+  "wl-copy",
+  "xclip",
+  "zoxide",
+]
+
+# Extra tools for the personal profile.
+[profiles.personal]
+cloud = ["awscli"]
+desktop = ["nowplaying-cli"]
+development = ["agy", "claude-code", "codex", "gh", "opencode"]
+utilities = [
+  "borders", # JankyBorders window border utility (macOS only).
+  "fastfetch",
+]
+
+# Maps tool keys used in this file to their Homebrew formula names.
+# `dot_Brewfile.tmpl` reads these entries to generate `brew "..."` lines.
+# If a tool key is omitted, no Homebrew formula is added for it.
+[brew]
+chezmoi = "chezmoi"
+git = "git"
+nvim = "neovim"
+zsh = "zsh"
+starship = "starship"
+bash-language-server = "bash-language-server"
+docker-langserver = "dockerfile-language-server"
+helm = "helm"
+helm-ls = "helm-ls"
+lua-language-server = "lua-language-server"
+prettier = "prettier"
+pyright = "pyright"
+ruff = "ruff"
+shfmt = "shfmt"
+stylua = "stylua"
+terraform-ls = "terraform-ls"
+typescript-language-server = "typescript-language-server"
+vscode-json-language-server = "vscode-langservers-extracted"
+yaml-language-server = "yaml-language-server"
+tree-sitter = "tree-sitter"
+kubectl = "kubectl"
+k9s = "k9s"
+tfenv = "tfenv"
+yazi = "yazi"
+node = "node"
+bat = "bat"
+borders = "borders"
+lsd = "lsd"
+wget = "wget"
+httpie = "httpie"
+awscli = "awscli"
+tig = "tig"
+tree = "tree"
+nowplaying-cli = "nowplaying-cli"
+glow = "glow"
+git-delta = "git-delta"
+fastfetch = "fastfetch"
+btop = "btop"
+pygmentize = "pygments"
+claude-code = "claude-code"
+codex = "codex"
+fd = "fd"
+fzf = "fzf"
+gh = "gh"
+jq = "jq"
+kubectx = "kubectx"
+pyenv = "pyenv"
+ripgrep = "ripgrep"
+uv = "uv"
+zoxide = "zoxide"
+lig = "lig"
+opencode = "opencode"
+
+[notes]
+cc = "C compiler and headers"
+
+# Distro package candidates, tried in order. A missing entry means the tool is
+# installed by a dedicated script or not installed by the native package manager.
+[linux]
+git = ["git"]
+zsh = ["zsh"]
+nvim = ["neovim"]
+curl = ["curl", "ca-certificates"]
+unzip = ["unzip"]
+starship = ["starship"]
+bash-language-server = ["bash-language-server"]
+docker-langserver = ["dockerfile-language-server", "dockerfile-language-server-nodejs"]
+helm = ["helm"]
+helm-ls = ["helm-ls"]
+lua-language-server = ["lua-language-server"]
+prettier = ["prettier"]
+pyright = ["pyright"]
+ruff = ["ruff"]
+shfmt = ["shfmt"]
+stylua = ["stylua"]
+terraform-ls = ["terraform-ls"]
+typescript-language-server = ["typescript-language-server"]
+vscode-json-language-server = ["vscode-langservers-extracted"]
+yaml-language-server = ["yaml-language-server"]
+tree-sitter = ["tree-sitter-cli", "tree-sitter"]
+kubectl = ["kubectl", "kubernetes-client"]
+k9s = ["k9s"]
+tfenv = ["tfenv"]
+yazi = ["yazi"]
+file = ["file"]
+node = ["nodejs"]
+npm = ["npm"]
+bat = ["bat"]
+lsd = ["lsd"]
+wget = ["wget"]
+httpie = ["httpie"]
+tig = ["tig"]
+tree = ["tree"]
+nowplaying-cli = ["nowplaying-cli"]
+glow = ["glow"]
+git-delta = ["git-delta", "delta"]
+fastfetch = ["fastfetch"]
+btop = ["btop"]
+cc = ["build-essential", "gcc"]
+pygmentize = ["python3-pygments"]
+claude-code = ["claude-code"]
+codex = ["codex"]
+fd = ["fd-find", "fd"]
+fzf = ["fzf"]
+gh = ["gh", "github-cli"]
+jq = ["jq"]
+kubectx = ["kubectx"]
+pyenv = ["pyenv"]
+ripgrep = ["ripgrep"]
+uv = ["uv"]
+wl-copy = ["wl-clipboard"]
+xclip = ["xclip"]
+zoxide = ["zoxide"]
+
+# npm fallback, used only when npm is already installed.
+[npm]
+bash-language-server = "bash-language-server"
+docker-langserver = "dockerfile-language-server-nodejs"
+prettier = "prettier"
+pyright = "pyright"
+typescript-language-server = "typescript-language-server"
+vscode-json-language-server = "vscode-langservers-extracted"
+yaml-language-server = "yaml-language-server"
