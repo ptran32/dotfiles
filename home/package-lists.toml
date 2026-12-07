@@ -16,7 +16,7 @@ personal = ["FelixKratz/formulae"]
 
 [casks]
 shared = ["rex-app"]
-personal = ["orbstack", "raycast", "nikitabobko/tap/aerospace"]
+personal = ["orbstack", "raycast", "nikitabobko/tap/aerospace", "sf-symbols", "homebrew/cask-fonts/font-sf-mono", "homebrew/cask-fonts/font-sf-pro"]
 
 # Tools shared by both profiles, grouped by purpose.
 [profiles.shared]
@@ -66,6 +66,7 @@ utilities = [
 cloud = ["awscli"]
 desktop = ["nowplaying-cli"]
 development = ["agy", "claude-code", "codex", "gh", "opencode"]
+macos = ["lua", "sketchybar", "switchaudio-osx"]
 utilities = [
   "borders", # JankyBorders window border utility (macOS only).
   "fastfetch",
@@ -102,6 +103,9 @@ yazi = "yazi"
 node = "node"
 bat = "bat"
 borders = "borders"
+sketchybar = "FelixKratz/formulae/sketchybar"
+lua = "lua"
+switchaudio-osx = "switchaudio-osx"
 lsd = "lsd"
 wget = "wget"
 httpie = "httpie"

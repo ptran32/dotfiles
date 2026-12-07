@@ -29,7 +29,7 @@ Choose a **personal** or **work** profile during setup. Both profiles share thes
 - **JavaScript:** Node.js, npm
 - **System and command-line utilities:** tree, bat, btop, fd, file, fzf, glow, httpie, jq, kubectx, lsd, Pygments, ripgrep, tig, wget, wl-copy, xclip, and zoxide
 
-The **personal** profile adds AWS CLI, nowplaying-cli, agy, Claude Code, Codex, GitHub CLI, OpenCode, Borders, Fastfetch, and the OrbStack, Raycast, and AeroSpace desktop apps. It also enables the FelixKratz Homebrew tap. The **work** profile uses the shared tools only. See [package-lists.toml](home/package-lists.toml) for the complete lists and platform-specific package mappings.
+The **personal** profile adds AWS CLI, nowplaying-cli, agy, Claude Code, Codex, GitHub CLI, OpenCode, Borders, Fastfetch, SketchyBar, and the OrbStack, Raycast, and AeroSpace desktop apps. It also enables the FelixKratz Homebrew tap. SketchyBar and its configuration are macOS-only. The **work** profile uses the shared tools only. See [package-lists.toml](home/package-lists.toml) for the complete lists and platform-specific package mappings.
 
 To change profiles later, edit `profile` in `~/.config/chezmoi/chezmoi.toml` and run `chezmoi apply`.
 

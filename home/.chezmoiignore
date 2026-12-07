@@ -1,4 +1,5 @@
 {{ if ne .chezmoi.os "darwin" }}
 # Homebrew is macOS-only. Linux packages are handled by the bootstrap script.
 .Brewfile
+dot_config/sketchybar
 {{ end }}

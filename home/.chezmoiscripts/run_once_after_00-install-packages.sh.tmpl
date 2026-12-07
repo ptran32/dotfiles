@@ -14,7 +14,7 @@ brew bundle install --file "$HOME/.Brewfile"
 {{ if eq .profile "personal" }}
 # Google Antigravity CLI is distributed through its official installer.
 if ! command -v agy >/dev/null 2>&1; then
-  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 {{ end }}
 {{- else if eq .chezmoi.os "linux" -}}
@@ -227,7 +227,7 @@ if ! command -v opencode >/dev/null 2>&1; then
   curl -fsSL https://opencode.ai/v2/install | bash
 fi
 if ! command -v agy >/dev/null 2>&1; then
-  curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path
+  curl -fsSL https://antigravity.google/cli/install.sh | bash
 fi
 {{ end }}
 {{- end -}}

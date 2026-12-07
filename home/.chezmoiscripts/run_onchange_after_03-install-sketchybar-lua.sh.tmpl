@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+
+{{ if and (eq .chezmoi.os "darwin") (eq .profile "personal") -}}
+# SketchyBar's Lua configuration needs the SbarLua module installed locally.
+if ! [ -f "$HOME/.local/share/sketchybar_lua/sketchybar.so" ]; then
+  sbarlua_tmp="$(mktemp -d)"
+  trap 'rm -rf "$sbarlua_tmp"' EXIT HUP INT TERM
+  git clone --depth 1 https://github.com/FelixKratz/SbarLua.git "$sbarlua_tmp/SbarLua"
+  make -C "$sbarlua_tmp/SbarLua" install
+fi
+
+# Install the app icon font used by the bar's app icon map.
+app_font="$HOME/Library/Fonts/sketchybar-app-font.ttf"
+if [ ! -f "$app_font" ]; then
+  mkdir -p "$(dirname "$app_font")"
+  curl -fsSL \
+    https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v2.0.62/sketchybar-app-font.ttf \
+    -o "$app_font"
+fi
+
+{{- end }}
